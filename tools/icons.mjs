@@ -1,0 +1,8 @@
+// Paints the icons and the share picture from the beach itself. Needs the dev server.
+import { chromium } from 'playwright-core'; import sharp from 'sharp';
+const b = await chromium.launch({ executablePath: '/usr/bin/chromium', env: { ...process.env, VK_DRIVER_FILES: '/usr/share/vulkan/icd.d/intel_icd.json' }, args: ['--use-angle=vulkan', '--enable-gpu', '--ignore-gpu-blocklist'] });
+const shot = async (w, h, scale, js, wait, file, hide = true) => { const p = await b.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: scale }); await p.goto('http://localhost:5195/'); await p.waitForFunction(() => window.lt); if (hide) await p.addStyleTag({ content: '#app,header,footer{display:none!important}' }); await p.evaluate(js); await p.waitForTimeout(wait); await p.screenshot({ path: file }); await p.close(); };
+await shot(512, 512, 2, "lt.setLight('night',true);lt.beach.tide=.62;setTimeout(()=>{const l=lt.beach.float(268,205);l.drift=0;l.age=2},3800)", 5200, 'shots/icon.png');
+for (const n of [64, 180, 192, 512]) await sharp('shots/icon.png').extract({ left: 212, top: 130, width: 640, height: 640 }).resize(n).modulate({ brightness: 1.25, saturation: 1.15 }).png().toFile(`public/icons/${n}.png`);
+await shot(1200, 630, 1, "lt.setLight('dusk',true);document.body.insertAdjacentHTML('beforeend','<style>footer,header,.ask{display:none!important}.home{justify-content:flex-end!important;padding-bottom:50px!important}#app{bottom:0!important}</style>');lt.beach.tide=.5;setTimeout(()=>[[420,150],[640,235],[830,110]].forEach(([x,y])=>lt.beach.float(x,y)),2500)", 5200, 'shots/share.png', false);
+await sharp('shots/share.png').jpeg({ quality: 88 }).toFile('public/share.jpg'); await b.close();
